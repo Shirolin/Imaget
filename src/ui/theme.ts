@@ -81,11 +81,31 @@ export const theme = createTheme({
     Button: {
       defaultProps: {
         radius: "md",
+        // 品牌色为高亮青色，填充态用深色文字才达到对比度要求
+        autoContrast: true,
       },
     },
     ActionIcon: {
       defaultProps: {
         radius: "md",
+        autoContrast: true,
+      },
+    },
+    Badge: {
+      defaultProps: {
+        autoContrast: true,
+      },
+    },
+    Checkbox: {
+      defaultProps: {
+        radius: "sm",
+      },
+    },
+    Tooltip: {
+      defaultProps: {
+        withArrow: true,
+        openDelay: 300,
+        radius: "sm",
       },
     },
     Modal: {

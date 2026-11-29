@@ -43,14 +43,14 @@ export const DownloadSection = memo(
       <Stack gap="md">
         <Stack gap="xs">
           <Group gap="xs">
-            <Text fw={700} size="sm" c="dimmed" tt="uppercase">
+            <Text fw={700} size="11px" c="dark-2" tt="uppercase" style={{ letterSpacing: "0.08em" }}>
               {t("secDownload")}
             </Text>
             <Divider style={{ flex: 1 }} opacity={0.5} />
           </Group>
         </Stack>
 
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 1 }} spacing="lg">
           <SettingCard
             icon={<IconDownload />}
             title={t("secDownloadLogic")}
@@ -185,59 +185,55 @@ export const DownloadSection = memo(
               onUpdateGifStrategy(val as Settings["gifStrategy"])
             }
           >
-            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
-              {(["keep", "firstFrame", "skip"] as const).map((strategy) => (
-                <Box
-                  key={strategy}
-                  role="radio"
-                  aria-checked={settings.gifStrategy === strategy}
-                  tabIndex={0}
-                  onClick={() => onUpdateGifStrategy(strategy)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onUpdateGifStrategy(strategy);
-                    }
-                  }}
-                  p="sm"
-                  style={{
-                    borderRadius: "var(--mantine-radius-md)",
-                    backgroundColor:
-                      settings.gifStrategy === strategy
-                        ? "var(--mantine-color-brand-light)"
-                        : "transparent",
-                    border: `1px solid ${
-                      settings.gifStrategy === strategy
-                        ? "var(--mantine-color-brand-filled)"
-                        : "var(--mantine-color-dark-4)"
-                    }`,
-                    transition: "all 0.2s ease",
-                    cursor: "pointer",
-                    outline: "none",
-                  }}
-                >
-                  <Radio
-                    value={strategy}
-                    tabIndex={-1}
-                    label={
-                      strategy === "keep"
-                        ? t("gifOriginal")
-                        : strategy === "firstFrame"
-                          ? t("gifExtract")
-                          : t("gifSkip")
-                    }
-                    styles={{
-                      label: {
-                        fontWeight:
-                          settings.gifStrategy === strategy ? 600 : 400,
-                        cursor: "pointer",
-                      },
-                      radio: { cursor: "pointer" },
+            <Stack gap={2}>
+              {(["keep", "firstFrame", "skip"] as const).map((strategy) => {
+                const selected = settings.gifStrategy === strategy;
+                return (
+                  <Box
+                    key={strategy}
+                    role="radio"
+                    aria-checked={selected}
+                    tabIndex={0}
+                    onClick={() => onUpdateGifStrategy(strategy)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onUpdateGifStrategy(strategy);
+                      }
                     }}
-                  />
-                </Box>
-              ))}
-            </SimpleGrid>
+                    px="xs"
+                    py={8}
+                    style={{
+                      borderRadius: "var(--mantine-radius-sm)",
+                      backgroundColor: selected
+                        ? "var(--mantine-color-dark-5)"
+                        : "transparent",
+                      cursor: "pointer",
+                      outline: "none",
+                    }}
+                  >
+                    <Radio
+                      value={strategy}
+                      tabIndex={-1}
+                      label={
+                        strategy === "keep"
+                          ? t("gifOriginal")
+                          : strategy === "firstFrame"
+                            ? t("gifExtract")
+                            : t("gifSkip")
+                      }
+                      styles={{
+                        label: {
+                          fontWeight: selected ? 600 : 400,
+                          cursor: "pointer",
+                        },
+                        radio: { cursor: "pointer" },
+                      }}
+                    />
+                  </Box>
+                );
+              })}
+            </Stack>
           </Radio.Group>
         </SettingCard>
       </Stack>

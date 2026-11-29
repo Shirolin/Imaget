@@ -32,6 +32,7 @@ export default {
   filterType: { message: "Type" },
   filterExcludeType: { message: "Exclude Type" },
   filterLayout: { message: "Aspect Ratio" },
+  filterMore: { message: "Filters" },
   layoutAny: { message: "All" },
   layoutSquare: { message: "Square" },
   layoutWide: { message: "Wide" },

@@ -27,7 +27,7 @@ export const FilterDefaultsSection = memo(
       <Stack gap="md">
         <Stack gap="xs">
           <Group gap="xs">
-            <Text fw={700} size="sm" c="dimmed" tt="uppercase">
+            <Text fw={700} size="11px" c="dark-2" tt="uppercase" style={{ letterSpacing: "0.08em" }}>
               {t("secFilterDefaults")}
             </Text>
             <Divider style={{ flex: 1 }} opacity={0.5} />
@@ -36,7 +36,7 @@ export const FilterDefaultsSection = memo(
             {t("descFilterDefaults")}
           </Text>
         </Stack>
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 1 }} spacing="lg">
           <SettingCard
             icon={<IconFilter />}
             title={t("secGeneral")}
@@ -138,6 +138,7 @@ export const FilterDefaultsSection = memo(
             <Stack gap="md">
               <PortalMultiSelect
                 label={t("prefDefaultAllowedFormats")}
+                placeholder={t("selectPlaceholder")}
                 value={settings.allowedFormats}
                 portalNode={portalNode}
                 onChange={(val) =>
@@ -164,6 +165,7 @@ export const FilterDefaultsSection = memo(
               />
               <PortalMultiSelect
                 label={t("prefDefaultExcludeFormats")}
+                placeholder={t("selectPlaceholder")}
                 value={settings.excludeFormats}
                 portalNode={portalNode}
                 onChange={(val) =>

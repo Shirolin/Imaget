@@ -233,6 +233,7 @@ export default {
   labelZoomOut: {
     message: "Зменшити",
   },
+  filterMore: { message: "Фільтри" },
   layoutAny: {
     message: "Усі",
   },

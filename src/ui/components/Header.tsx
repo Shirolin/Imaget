@@ -18,9 +18,6 @@ import {
   IconPhoto,
   IconSettings,
   IconRadar,
-  IconHeart,
-  IconBrandGithub,
-  IconCoffee,
 } from "@tabler/icons-react";
 
 interface HeaderProps {
@@ -52,91 +49,44 @@ const HeaderBase: React.FC<HeaderProps> = ({
 }) => {
   const { t } = useI18n();
 
+  const tabLabel = (icon: React.ReactNode, label: string, active: boolean) => (
+    <Group gap={6} wrap="nowrap" px={2}>
+      {icon}
+      <Text size="xs" fw={active ? 600 : 500} lh={1}>
+        {label}
+      </Text>
+    </Group>
+  );
+
   return (
     <Group
-      h={60}
+      h={56}
       px="md"
       justify="space-between"
       wrap="nowrap"
       bg="dark.8"
-      style={{ borderBottom: "1px solid var(--mantine-color-dark-4)" }}
+      style={{ borderBottom: "1px solid var(--mantine-color-dark-5)", flexShrink: 0 }}
     >
-      <Group gap="md" visibleFrom="xs" wrap="nowrap">
-        <Group gap="xs" wrap="nowrap">
-          <Image
-            src={
-              typeof chrome !== "undefined" && chrome.runtime?.getURL
-                ? chrome.runtime.getURL("favicon.svg")
-                : "/favicon.svg"
-            }
-            w={24}
-            h={24}
-          />
-          <Title order={4} c="blue" style={{ letterSpacing: 1 }}>
-            IMAGET
-          </Title>
-        </Group>
-
-        <Box w={1} h={16} bg="dark.4" />
-
-        <Group gap={2} wrap="nowrap">
-          <Tooltip
-            label={t("labelGithub")}
-            position="bottom"
-            withArrow
-            portalProps={{ target: portalNode || undefined }}
-          >
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              onClick={() =>
-                window.open("https://github.com/Shirolin/Imaget", "_blank")
-              }
-              size="sm"
-              aria-label={t("labelGithub")}
-            >
-              <IconBrandGithub size={16} />
-            </ActionIcon>
-          </Tooltip>
-
-          <Tooltip
-            label={t("labelAfdian")}
-            position="bottom"
-            withArrow
-            portalProps={{ target: portalNode || undefined }}
-          >
-            <ActionIcon
-              variant="subtle"
-              color="blue"
-              onClick={() =>
-                window.open("https://ifdian.net/a/shirolin", "_blank")
-              }
-              size="sm"
-              aria-label={t("labelAfdian")}
-            >
-              <IconHeart size={16} fill="currentColor" />
-            </ActionIcon>
-          </Tooltip>
-
-          <Tooltip
-            label={t("labelKofi")}
-            position="bottom"
-            withArrow
-            portalProps={{ target: portalNode || undefined }}
-          >
-            <ActionIcon
-              variant="subtle"
-              color="orange"
-              onClick={() =>
-                window.open("https://ko-fi.com/shirolin", "_blank")
-              }
-              size="sm"
-              aria-label={t("labelKofi")}
-            >
-              <IconCoffee size={16} />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
+      <Group gap={10} wrap="nowrap" style={{ minWidth: 0 }}>
+        <Image
+          src={
+            typeof chrome !== "undefined" && chrome.runtime?.getURL
+              ? chrome.runtime.getURL("favicon.svg")
+              : "/favicon.svg"
+          }
+          w={22}
+          h={22}
+          alt=""
+          aria-hidden="true"
+        />
+        <Title
+          order={4}
+          visibleFrom="xs"
+          c="gray.0"
+          style={{ letterSpacing: 0.2, fontSize: 15, fontWeight: 700 }}
+        >
+          Imaget
+        </Title>
       </Group>
 
       <SegmentedControl
@@ -144,34 +94,20 @@ const HeaderBase: React.FC<HeaderProps> = ({
         onChange={(val: string) => onTabChange(val as "images" | "settings")}
         data={[
           {
-            label: (
-              <Group gap={6} wrap="nowrap" px={4}>
-                <IconPhoto size={14} />
-                <Text
-                  size="xs"
-                  fw={activeTab === "images" ? 600 : 500}
-                  visibleFrom="xs"
-                >
-                  {t("tabImages")}
-                </Text>
-              </Group>
-            ),
             value: "images",
+            label: tabLabel(
+              <IconPhoto size={14} aria-hidden="true" />,
+              t("tabImages"),
+              activeTab === "images",
+            ),
           },
           {
-            label: (
-              <Group gap={6} wrap="nowrap" px={4}>
-                <IconSettings size={14} />
-                <Text
-                  size="xs"
-                  fw={activeTab === "settings" ? 600 : 500}
-                  visibleFrom="xs"
-                >
-                  {t("tabPreferences")}
-                </Text>
-              </Group>
-            ),
             value: "settings",
+            label: tabLabel(
+              <IconSettings size={14} aria-hidden="true" />,
+              t("tabPreferences"),
+              activeTab === "settings",
+            ),
           },
         ]}
         radius="xl"
@@ -179,20 +115,23 @@ const HeaderBase: React.FC<HeaderProps> = ({
         styles={{
           root: {
             backgroundColor: "var(--mantine-color-dark-9)",
-            border: "1px solid var(--mantine-color-dark-4)",
+            border: "1px solid var(--mantine-color-dark-5)",
             padding: 2,
+            flexShrink: 0,
           },
           indicator: {
             backgroundColor: "var(--mantine-color-dark-4)",
           },
           label: {
-            paddingTop: 4,
-            paddingBottom: 4,
+            paddingTop: 5,
+            paddingBottom: 5,
+            color: "var(--mantine-color-dark-1)",
+            "&[data-active]": { color: "var(--mantine-color-gray-0)" },
           },
         }}
       />
 
-      <Group gap={4} wrap="nowrap">
+      <Group gap={2} wrap="nowrap" style={{ flexShrink: 0 }}>
         {onFollowScanToggle && (
           <Tooltip
             label={
@@ -201,12 +140,11 @@ const HeaderBase: React.FC<HeaderProps> = ({
                 : t("labelFollowScanOff")
             }
             position="bottom"
-            withArrow
             portalProps={{ target: portalNode || undefined }}
           >
             <ActionIcon
               variant={followScanEnabled ? "light" : "subtle"}
-              color={followScanEnabled ? "teal" : "gray"}
+              color={followScanEnabled ? "brand" : "gray"}
               onClick={() => onFollowScanToggle(!followScanEnabled)}
               size="md"
               aria-label={
@@ -224,7 +162,6 @@ const HeaderBase: React.FC<HeaderProps> = ({
           <Tooltip
             label={t("labelStopDeepScan")}
             position="bottom"
-            withArrow
             portalProps={{ target: portalNode || undefined }}
           >
             <ActionIcon
@@ -234,18 +171,18 @@ const HeaderBase: React.FC<HeaderProps> = ({
               size="md"
               aria-label={t("labelStopDeepScan")}
             >
-              <IconPlayerStop size={18} />
+              <IconPlayerStop size={17} />
             </ActionIcon>
           </Tooltip>
         ) : onDeepScan ? (
           <Tooltip
             label={t("labelDeepScan")}
             position="bottom"
-            withArrow
             portalProps={{ target: portalNode || undefined }}
           >
             <ActionIcon
-              variant="light"
+              variant="subtle"
+              color="gray"
               onClick={onDeepScan}
               loading={isScanning}
               size="md"
@@ -260,11 +197,11 @@ const HeaderBase: React.FC<HeaderProps> = ({
           <Tooltip
             label={t("labelRefresh")}
             position="bottom"
-            withArrow
             portalProps={{ target: portalNode || undefined }}
           >
             <ActionIcon
-              variant="default"
+              variant="subtle"
+              color="gray"
               onClick={onRefresh}
               loading={isScanning}
               size="md"
@@ -276,15 +213,30 @@ const HeaderBase: React.FC<HeaderProps> = ({
           </Tooltip>
         )}
 
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          onClick={onClose}
-          size="md"
-          aria-label={t("labelCloseEsc")}
+        <Box
+          w={1}
+          h={18}
+          bg="dark.5"
+          mx={4}
+          visibleFrom="xs"
+          aria-hidden="true"
+        />
+
+        <Tooltip
+          label={t("labelCloseEsc")}
+          position="bottom"
+          portalProps={{ target: portalNode || undefined }}
         >
-          <IconX size={20} />
-        </ActionIcon>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            onClick={onClose}
+            size="md"
+            aria-label={t("labelCloseEsc")}
+          >
+            <IconX size={19} />
+          </ActionIcon>
+        </Tooltip>
       </Group>
     </Group>
   );

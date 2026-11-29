@@ -25,14 +25,14 @@ export const SupportSection = memo(
       <Stack gap="md">
         <Stack gap="xs">
           <Group gap="xs">
-            <Text fw={700} size="sm" c="dimmed" tt="uppercase">
+            <Text fw={700} size="11px" c="dark-2" tt="uppercase" style={{ letterSpacing: "0.08em" }}>
               {t("secSupport")}
             </Text>
             <Divider style={{ flex: 1 }} opacity={0.5} />
           </Group>
         </Stack>
 
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 1 }} spacing="lg">
           <SettingCard
             icon={<IconHeart />}
             title={t("secSupport")}
@@ -44,7 +44,7 @@ export const SupportSection = memo(
                 href="https://github.com/Shirolin/Imaget"
                 target="_blank"
                 rel="noopener noreferrer"
-                variant="light"
+                variant="default"
                 color="gray"
                 leftSection={<IconBrandGithub size={16} />}
                 justify="flex-start"
@@ -58,9 +58,14 @@ export const SupportSection = memo(
                   href="https://ifdian.net/a/shirolin"
                   target="_blank"
                   rel="noopener noreferrer"
-                  variant="light"
-                  color="brand"
-                  leftSection={<IconCoffee size={16} />}
+                  variant="default"
+                  color="gray"
+                  leftSection={
+                    <IconCoffee
+                      size={16}
+                      color="var(--mantine-color-orange-4)"
+                    />
+                  }
                   justify="flex-start"
                 >
                   {t("labelAfdian")}
@@ -70,9 +75,14 @@ export const SupportSection = memo(
                   href="https://ko-fi.com/shirolin"
                   target="_blank"
                   rel="noopener noreferrer"
-                  variant="light"
-                  color="pink"
-                  leftSection={<IconHeart size={16} />}
+                  variant="default"
+                  color="gray"
+                  leftSection={
+                    <IconHeart
+                      size={16}
+                      color="var(--mantine-color-pink-4)"
+                    />
+                  }
                   justify="flex-start"
                 >
                   {t("labelKofi")}

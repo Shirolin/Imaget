@@ -1,6 +1,8 @@
 import React, { memo } from "react";
-import { Group, ActionIcon, Tooltip } from "@mantine/core";
+import { ActionIcon, Group, Tooltip } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import {
+  IconArrowsSort,
   IconSortAscending,
   IconSortDescending,
   IconLayoutGrid,
@@ -8,52 +10,59 @@ import {
   IconLayoutList,
 } from "@tabler/icons-react";
 import { useI18n } from "../../hooks/useI18n";
-import type { AspectRatioType, FilterOptions } from "../../../types";
+import type { FilterOptions } from "../../../types";
 import { PortalSelect } from "../common/PortalSelect";
 
 interface SortLayoutGroupProps {
-  aspectRatio: AspectRatioType;
   sortBy: "order" | "size" | "resolution";
   sortDirection: "asc" | "desc";
   layout: "grid" | "columns" | "list";
   onChange: (updates: Partial<FilterOptions>) => void;
   portalNode: HTMLDivElement | null;
+  fullWidth?: boolean;
 }
 
 const SortLayoutGroupBase: React.FC<SortLayoutGroupProps> = ({
-  aspectRatio,
   sortBy,
   sortDirection,
   layout,
   onChange,
   portalNode,
+  fullWidth,
 }) => {
   const { t } = useI18n();
-  return (
-    <Group gap="xs" wrap="wrap">
-      <PortalSelect
-        placeholder={t("filterLayout")}
-        aria-label={t("filterLayout")}
-        data={[
-          { value: "all", label: t("layoutAny") },
-          { value: "square", label: t("layoutSquare") },
-          { value: "landscape", label: t("layoutWide") },
-          { value: "portrait", label: t("layoutTall") },
-        ]}
-        value={aspectRatio}
-        onChange={(val) =>
-          onChange({
-            aspectRatio: (val as AspectRatioType) || "all",
-          })
-        }
-        portalNode={portalNode}
-        size="xs"
-        variant="filled"
-        w={130}
-      />
+  const isNarrow = useMediaQuery("(max-width: 36em)");
 
+  const layoutButton = (
+    value: "grid" | "columns" | "list",
+    label: string,
+    icon: React.ReactNode,
+  ) => (
+    <Tooltip
+      label={label}
+      portalProps={{ target: portalNode || undefined }}
+    >
+      <ActionIcon
+        variant={layout === value ? "filled" : "subtle"}
+        color={layout === value ? "brand" : "gray"}
+        size="sm"
+        onClick={() => onChange({ layout: value })}
+        aria-label={label}
+        aria-pressed={layout === value}
+      >
+        {icon}
+      </ActionIcon>
+    </Tooltip>
+  );
+
+  return (
+    <Group
+      gap="xs"
+      wrap="nowrap"
+      justify={fullWidth ? "space-between" : "flex-end"}
+      w={fullWidth ? "100%" : undefined}
+    >
       <PortalSelect
-        placeholder={t("sortBy")}
         aria-label={t("sortBy")}
         data={[
           { value: "order", label: t("sortOrder") },
@@ -69,73 +78,49 @@ const SortLayoutGroupBase: React.FC<SortLayoutGroupProps> = ({
         portalNode={portalNode}
         size="xs"
         variant="filled"
-        w={130}
+        leftSection={<IconArrowsSort size={14} />}
+        w={fullWidth ? undefined : isNarrow ? 104 : 120}
+        flex={fullWidth ? 1 : undefined}
       />
 
-      <Group gap={4} wrap="nowrap">
-        <Tooltip
-          label={t("layoutGrid")}
-          portalProps={{ target: portalNode || undefined }}
+      <Tooltip
+        label={sortDirection === "asc" ? t("sortAsc") : t("sortDesc")}
+        portalProps={{ target: portalNode || undefined }}
+      >
+        <ActionIcon
+          variant="default"
+          size={30}
+          onClick={() =>
+            onChange({
+              sortDirection: sortDirection === "asc" ? "desc" : "asc",
+            })
+          }
+          aria-label={sortDirection === "asc" ? t("sortAsc") : t("sortDesc")}
         >
-          <ActionIcon
-            variant={layout === "grid" ? "filled" : "light"}
-            size="sm"
-            onClick={() => onChange({ layout: "grid" })}
-            aria-label={t("layoutGrid")}
-          >
-            <IconLayoutGrid size={14} />
-          </ActionIcon>
-        </Tooltip>
+          {sortDirection === "asc" ? (
+            <IconSortAscending size={15} />
+          ) : (
+            <IconSortDescending size={15} />
+          )}
+        </ActionIcon>
+      </Tooltip>
 
-        <Tooltip
-          label={t("layoutColumns")}
-          portalProps={{ target: portalNode || undefined }}
-        >
-          <ActionIcon
-            variant={layout === "columns" ? "filled" : "light"}
-            size="sm"
-            onClick={() => onChange({ layout: "columns" })}
-            aria-label={t("layoutColumns")}
-          >
-            <IconLayoutColumns size={14} />
-          </ActionIcon>
-        </Tooltip>
-
-        <Tooltip
-          label={t("layoutList")}
-          portalProps={{ target: portalNode || undefined }}
-        >
-          <ActionIcon
-            variant={layout === "list" ? "filled" : "light"}
-            size="sm"
-            onClick={() => onChange({ layout: "list" })}
-            aria-label={t("layoutList")}
-          >
-            <IconLayoutList size={14} />
-          </ActionIcon>
-        </Tooltip>
-
-        <Tooltip
-          label={sortDirection === "asc" ? t("sortAsc") : t("sortDesc")}
-          portalProps={{ target: portalNode || undefined }}
-        >
-          <ActionIcon
-            variant="light"
-            size="sm"
-            onClick={() =>
-              onChange({
-                sortDirection: sortDirection === "asc" ? "desc" : "asc",
-              })
-            }
-            aria-label={sortDirection === "asc" ? t("sortAsc") : t("sortDesc")}
-          >
-            {sortDirection === "asc" ? (
-              <IconSortAscending size={14} />
-            ) : (
-              <IconSortDescending size={14} />
-            )}
-          </ActionIcon>
-        </Tooltip>
+      <Group
+        gap={2}
+        p={2}
+        bg="dark.9"
+        style={{
+          borderRadius: "var(--mantine-radius-md)",
+          border: "1px solid var(--mantine-color-dark-5)",
+        }}
+      >
+        {layoutButton("grid", t("layoutGrid"), <IconLayoutGrid size={14} />)}
+        {layoutButton(
+          "columns",
+          t("layoutColumns"),
+          <IconLayoutColumns size={14} />,
+        )}
+        {layoutButton("list", t("layoutList"), <IconLayoutList size={14} />)}
       </Group>
     </Group>
   );

@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { Group, Text } from "@mantine/core";
+import { Group, Stack, Text } from "@mantine/core";
 import { IconPhoto, IconPhotoOff } from "@tabler/icons-react";
 import { useI18n } from "../../hooks/useI18n";
 import type { ImageFormat, FilterOptions } from "../../../types";
@@ -60,8 +60,8 @@ const TypeFilterGroupBase: React.FC<TypeFilterGroupProps> = ({
 
   const inputStyles = {
     input: {
-      height: "30px",
-      minHeight: "30px",
+      height: "32px",
+      minHeight: "32px",
       paddingLeft: "30px",
       overflow: "hidden",
       textOverflow: "ellipsis",
@@ -75,53 +75,65 @@ const TypeFilterGroupBase: React.FC<TypeFilterGroupProps> = ({
     pill: { height: "20px", maxWidth: "60px" },
   };
 
-  // 核心修复：阶梯式响应宽度策略
   const sharedProps = {
-    flex: {
-      base: "1 0 100%", // 单列
-      xs: "1 0 calc(50% - 10px)", // 双列
-      md: 1, // 四列
-    },
-    miw: 0,
+    w: "100%",
     size: "xs" as const,
     variant: "filled" as const,
     styles: inputStyles,
   };
 
   return (
-    <>
-      <PortalMultiSelect
-        {...sharedProps}
-        placeholder={t("filterType")}
-        leftSection={
-          <IconPhoto size={14} color="var(--mantine-color-dimmed)" />
-        }
-        data={formats}
-        value={allowedFormats}
-        onChange={(val) => onChange({ allowedFormats: val as ImageFormat[] })}
-        clearable
-        portalNode={portalNode}
-        renderPill={(props: FormatPillProps) =>
-          renderFormatPill(allowedFormats, props)
-        }
-      />
+    <Stack gap="md">
+      <Stack gap={6}>
+        <Text size="xs" fw={600} c="dimmed">
+          {t("filterType")}
+        </Text>
+        <PortalMultiSelect
+          {...sharedProps}
+          placeholder={
+            allowedFormats.length ? undefined : t("selectPlaceholder")
+          }
+          leftSection={
+            <IconPhoto size={14} color="var(--mantine-color-brand-4)" />
+          }
+          data={formats}
+          value={allowedFormats}
+          onChange={(val) =>
+            onChange({ allowedFormats: val as ImageFormat[] })
+          }
+          clearable
+          portalNode={portalNode}
+          renderPill={(props: FormatPillProps) =>
+            renderFormatPill(allowedFormats, props)
+          }
+        />
+      </Stack>
 
-      <PortalMultiSelect
-        {...sharedProps}
-        placeholder={t("filterExcludeType")}
-        leftSection={
-          <IconPhotoOff size={14} color="var(--mantine-color-red-6)" />
-        }
-        data={formats}
-        value={excludeFormats}
-        onChange={(val) => onChange({ excludeFormats: val as ImageFormat[] })}
-        clearable
-        portalNode={portalNode}
-        renderPill={(props: FormatPillProps) =>
-          renderFormatPill(excludeFormats, props)
-        }
-      />
-    </>
+      <Stack gap={6}>
+        <Text size="xs" fw={600} c="dimmed">
+          {t("filterExcludeType")}
+        </Text>
+        <PortalMultiSelect
+          {...sharedProps}
+          placeholder={
+            excludeFormats.length ? undefined : t("selectPlaceholder")
+          }
+          leftSection={
+            <IconPhotoOff size={14} color="var(--mantine-color-red-5)" />
+          }
+          data={formats}
+          value={excludeFormats}
+          onChange={(val) =>
+            onChange({ excludeFormats: val as ImageFormat[] })
+          }
+          clearable
+          portalNode={portalNode}
+          renderPill={(props: FormatPillProps) =>
+            renderFormatPill(excludeFormats, props)
+          }
+        />
+      </Stack>
+    </Stack>
   );
 };
 

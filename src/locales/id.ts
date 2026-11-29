@@ -233,6 +233,7 @@ export default {
   labelZoomOut: {
     message: "Perkecil",
   },
+  filterMore: { message: "Filter" },
   layoutAny: {
     message: "Semua",
   },

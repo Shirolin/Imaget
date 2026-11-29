@@ -76,6 +76,7 @@ function createFollowScanSessionId(): string {
 const App: React.FC = () => {
   const [images, setImages] = useState<ImageItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [isTransferring, setIsTransferring] = useState(false);
   const [progress, setProgress] = useState(0);
   const [filters, setFilters] = useState<FilterOptions>(defaultFilters);
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -480,6 +481,7 @@ const App: React.FC = () => {
     const startDownload = async (items: ImageItem[]) => {
       items.forEach((img) => downloadingUrls.current.add(img.url));
       setLoading(true);
+      setIsTransferring(true);
       setProgress(0);
       try {
         await processor.downloadBatch(
@@ -492,6 +494,7 @@ const App: React.FC = () => {
       } finally {
         items.forEach((img) => downloadingUrls.current.delete(img.url));
         setLoading(false);
+        setIsTransferring(false);
         setTimeout(() => setProgress(0), 1000);
       }
     };
@@ -525,6 +528,7 @@ const App: React.FC = () => {
 
     const startZip = async (items: ImageItem[]) => {
       setLoading(true);
+      setIsTransferring(true);
       setProgress(0);
       try {
         await processor.downloadAsZip(
@@ -536,6 +540,7 @@ const App: React.FC = () => {
         );
       } finally {
         setLoading(false);
+        setIsTransferring(false);
         setTimeout(() => setProgress(0), 1000);
       }
     };
@@ -701,8 +706,8 @@ const App: React.FC = () => {
         >
           <Overlay
             color="var(--mantine-color-dark-9)"
-            backgroundOpacity={0.5}
-            blur={10}
+            backgroundOpacity={0.55}
+            blur={12}
             onClick={handleClose}
             zIndex={0}
           />{" "}
@@ -724,10 +729,12 @@ const App: React.FC = () => {
               flexDirection: "column",
               border: isSidepanelMode
                 ? "none"
-                : "1px solid var(--mantine-color-dark-4)",
+                : "1px solid var(--mantine-color-dark-5)",
               zIndex: 1,
               transition: "all 0.2s ease",
-            }}
+              "--mantine-color-placeholder":
+                "var(--mantine-color-dark-1)",
+            } as React.CSSProperties}
           >
             <Header
               onClose={handleClose}
@@ -753,10 +760,11 @@ const App: React.FC = () => {
             {progress > 0 && (
               <Progress
                 value={progress}
-                size="xs"
+                size={2}
                 radius={0}
                 color="brand"
                 animated
+                aria-label={t("loading")}
                 style={{ transition: "opacity 0.3s ease" }}
               />
             )}
@@ -792,6 +800,7 @@ const App: React.FC = () => {
                       onSelect={toggleSelect}
                       onPreview={setPreviewId}
                       onDownload={handleSingleDownload}
+                      onRefresh={handleRefresh}
                       portalNode={portalNode}
                     />
                     <Footer
@@ -802,7 +811,7 @@ const App: React.FC = () => {
                       onDeselectAll={deselectAll}
                       onDownload={handleDownload}
                       onZip={handleZip}
-                      loading={loading}
+                      loading={isTransferring}
                       portalNode={portalNode}
                     />
                   </Box>

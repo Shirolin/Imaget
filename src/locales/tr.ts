@@ -232,6 +232,7 @@ export default {
   labelZoomOut: {
     message: "Uzaklaştır",
   },
+  filterMore: { message: "Filtreler" },
   layoutAny: {
     message: "Tümü",
   },

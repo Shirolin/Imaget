@@ -7,7 +7,6 @@ import {
   Stack,
   Text,
   Image,
-  Badge,
 } from "@mantine/core";
 import {
   IconZoomIn,
@@ -262,6 +261,7 @@ const ImagePreviewBase: React.FC<ImagePreviewProps> = ({
               maxHeight: "90vh",
               objectFit: "contain",
               userSelect: "none",
+              borderRadius: 6,
               boxShadow: "var(--mantine-shadow-xl)",
             }}
           />
@@ -274,17 +274,24 @@ const ImagePreviewBase: React.FC<ImagePreviewProps> = ({
         style={{
           position: "absolute",
           bottom: 16,
-          left: "50%",
-          transform: "translateX(-50%)",
+          left: 0,
+          right: 0,
           zIndex: 10,
-          width: "auto",
-          maxWidth: "calc(100% - 32px)",
+          paddingInline: 16,
+          display: "flex",
+          justifyContent: "center",
         }}
       >
         <Stack gap="xs" align="center">
-          <Badge variant="filled" color="dark.6" size="sm">
+          <Text
+            size="10px"
+            fw={700}
+            c="gray.3"
+            style={{ fontVariantNumeric: "tabular-nums", letterSpacing: 0.3 }}
+            aria-label={`${currentIndex + 1} / ${total}`}
+          >
             {currentIndex + 1} / {total}
-          </Badge>
+          </Text>
           <Group
             gap={4}
             px={8}
@@ -408,7 +415,7 @@ const ImagePreviewBase: React.FC<ImagePreviewProps> = ({
             >
               <ActionIcon
                 variant="subtle"
-                color="red.6"
+                color="gray.2"
                 radius="xl"
                 size="md"
                 onClick={onClose}
@@ -423,25 +430,28 @@ const ImagePreviewBase: React.FC<ImagePreviewProps> = ({
 
       <Stack
         gap={2}
+        px={10}
+        py={8}
+        visibleFrom="sm"
         style={{
           position: "absolute",
-          top: 20,
-          left: 20,
+          top: 16,
+          left: 16,
           pointerEvents: "none",
-          opacity: 0.6,
+          borderRadius: "var(--mantine-radius-md)",
+          backgroundColor: "rgba(12, 13, 14, 0.5)",
+          border: "1px solid rgba(255, 255, 255, 0.08)",
+          backdropFilter: "blur(6px)",
         }}
       >
-        <Text size="xs" c="dimmed">
+        <Text size="10px" c="dark-1" lh={1.5}>
           {t("hintWheel")}
         </Text>
-        <Text size="xs" c="dimmed">
+        <Text size="10px" c="dark-1" lh={1.5}>
           {t("hintDrag")}
         </Text>
-        <Text size="xs" c="dimmed">
+        <Text size="10px" c="dark-1" lh={1.5}>
           {t("hintClick")}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t("hintArrows")}
         </Text>
       </Stack>
     </Box>

@@ -32,14 +32,14 @@ export const FileSavingSection = memo(
       <Stack gap="md">
         <Stack gap="xs">
           <Group gap="xs">
-            <Text fw={700} size="sm" c="dimmed" tt="uppercase">
+            <Text fw={700} size="11px" c="dark-2" tt="uppercase" style={{ letterSpacing: "0.08em" }}>
               {t("secFileSave")}
             </Text>
             <Divider style={{ flex: 1 }} opacity={0.5} />
           </Group>
         </Stack>
 
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 1 }} spacing="lg">
           <SettingCard
             icon={<IconFolder />}
             title={t("secFileSave")}

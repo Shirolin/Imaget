@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { Group, NumberInput, Tooltip, Button, Text } from "@mantine/core";
+import { Button, Group, NumberInput, Text, Tooltip } from "@mantine/core";
 import { useI18n } from "../../hooks/useI18n";
 import type { FilterOptions } from "../../../types";
 
@@ -19,21 +19,50 @@ const ResolutionGroupBase: React.FC<ResolutionGroupProps> = ({
   portalNode,
 }) => {
   const { t } = useI18n();
+  const modeLabel = `${t("resModeOr")}/${t("resModeAnd")}`;
+
   return (
-    <Group gap="xs" wrap="nowrap" align="center">
+    <Group gap={6} wrap="nowrap" align="center">
+      <Text size="xs" c="dimmed" aria-hidden="true">
+        ≥
+      </Text>
       <NumberInput
         aria-label={t("labelMinWidth")}
         value={minWidth}
         placeholder="W"
-        onChange={(val) => onChange({ minWidth: Number(val) })}
+        onChange={(val) => onChange({ minWidth: Number(val) || 0 })}
         size="xs"
-        w={70}
+        w={62}
         min={0}
         max={9999}
         allowNegative={false}
+        hideControls
         variant="filled"
         styles={{ input: { textAlign: "center" } }}
       />
+
+      <Text size="xs" c="dimmed" aria-hidden="true">
+        ×
+      </Text>
+
+      <NumberInput
+        aria-label={t("labelMinHeight")}
+        value={minHeight}
+        placeholder="H"
+        onChange={(val) => onChange({ minHeight: Number(val) || 0 })}
+        size="xs"
+        w={62}
+        min={0}
+        max={9999}
+        allowNegative={false}
+        hideControls
+        variant="filled"
+        styles={{ input: { textAlign: "center" } }}
+      />
+
+      <Text size="xs" c="dimmed" aria-hidden="true">
+        px
+      </Text>
 
       <Tooltip
         label={`${
@@ -49,35 +78,23 @@ const ResolutionGroupBase: React.FC<ResolutionGroupProps> = ({
               resolutionMode: resolutionMode === "or" ? "and" : "or",
             })
           }
-          aria-label={`${t("resModeOr")}/${t("resModeAnd")}`}
+          aria-label={modeLabel}
           size="xs"
-          variant="filled"
-          color={resolutionMode === "or" ? "brand" : "teal"}
-          px={8}
+          variant="default"
           h={30}
+          w={44}
+          px={0}
         >
-          <Text size="10px" fw={900}>
+          <Text
+            size="10px"
+            fw={800}
+            c={resolutionMode === "or" ? "brand.4" : "teal.4"}
+            style={{ letterSpacing: 0.4 }}
+          >
             {resolutionMode.toUpperCase()}
           </Text>
         </Button>
       </Tooltip>
-
-      <NumberInput
-        placeholder="H"
-        aria-label={t("labelMinHeight")}
-        value={minHeight}
-        onChange={(val) => onChange({ minHeight: Number(val) })}
-        size="xs"
-        w={70}
-        min={0}
-        max={9999}
-        allowNegative={false}
-        variant="filled"
-        styles={{ input: { textAlign: "center" } }}
-      />
-      <Text size="xs" c="dimmed" fw={500} visibleFrom="xs">
-        px
-      </Text>
     </Group>
   );
 };

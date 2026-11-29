@@ -230,6 +230,7 @@ export default {
   labelZoomOut: {
     message: "縮小",
   },
+  filterMore: { message: "篩選" },
   layoutAny: {
     message: "全部",
   },

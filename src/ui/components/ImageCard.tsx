@@ -3,7 +3,6 @@ import {
   Card,
   Image,
   Text,
-  Badge,
   Group,
   Overlay,
   Checkbox,
@@ -19,6 +18,7 @@ import {
   IconEye,
   IconCheck,
   IconPhoto,
+  IconPhotoOff,
 } from "@tabler/icons-react";
 import { type ImageItem, getFormatColor } from "../../types";
 import { PortalTooltip } from "./common/PortalTooltip";
@@ -39,11 +39,18 @@ interface ImageCardProps {
   portalNode: HTMLDivElement | null;
 }
 
-const badgeStyle: React.CSSProperties = {
-  backgroundColor:
-    "color-mix(in srgb, var(--mantine-color-black), transparent 55%)",
-  border:
-    "1px solid color-mix(in srgb, var(--mantine-color-white), transparent 92%)",
+const chipStyle: React.CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  height: 20,
+  padding: "0 6px",
+  borderRadius: 6,
+  backgroundColor: "rgba(12, 13, 14, 0.68)",
+  backdropFilter: "blur(6px)",
+  border: "1px solid rgba(255, 255, 255, 0.10)",
+  fontVariantNumeric: "tabular-nums",
+  lineHeight: 1,
+  whiteSpace: "nowrap",
 };
 
 export const imageThumbStyles = `
@@ -52,12 +59,13 @@ export const imageThumbStyles = `
     overflow: hidden;
     background:
       linear-gradient(135deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0)),
-      var(--mantine-color-dark-7);
+      var(--mantine-color-dark-6);
   }
 
   .imaget-thumb img {
     opacity: 0;
     transition: opacity 140ms ease-out;
+    font-size: 0;
   }
 
   .imaget-thumb[data-loaded="true"] img {
@@ -87,13 +95,44 @@ export const imageThumbStyles = `
   }
 
   .imaget-thumb[data-error="true"] .imaget-thumb__error {
-    opacity: 0.72;
+    opacity: 1;
+  }
+
+  .imaget-card__size {
+    display: none;
+  }
+
+  @media (min-width: 24em) {
+    .imaget-card__size {
+      display: inline;
+    }
+  }
+
+  .imaget-card__actions {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+
+  .imaget-card:hover .imaget-card__actions,
+  .imaget-card:focus-within .imaget-card__actions,
+  .imaget-card[data-selected="true"] .imaget-card__actions {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (hover: none) {
+    .imaget-card__actions {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .imaget-thumb img,
     .imaget-thumb__placeholder,
-    .imaget-thumb__error {
+    .imaget-thumb__error,
+    .imaget-card__actions {
       transition: none;
     }
   }
@@ -129,6 +168,8 @@ const ImageThumb: React.FC<ImageThumbProps> = ({
     <Box
       data-image-thumb
       className="imaget-thumb"
+      role="img"
+      aria-label={t("imgAlt")}
       style={{
         width: width ? undefined : "100%",
         height,
@@ -146,9 +187,9 @@ const ImageThumb: React.FC<ImageThumbProps> = ({
         w="100%"
         h="100%"
         radius={radius}
-        alt={t("imgAlt")}
+        alt=""
         fit={fit}
-        bg={isSvg ? "dark.7" : "transparent"}
+        bg={isSvg ? "dark.6" : "transparent"}
         loading="lazy"
         referrerPolicy="no-referrer"
         onLoad={(event) => {
@@ -168,12 +209,46 @@ const ImageThumb: React.FC<ImageThumbProps> = ({
           markThumbnailError(currentTarget);
         }}
       />
-      <Box className="imaget-thumb__error">
-        <Text size="xs" c="dimmed">
+      <Stack className="imaget-thumb__error" gap={6} align="center">
+        <IconPhotoOff size={height && height <= 80 ? 16 : 22} stroke={1.5} />
+        <Text size="10px" c="dimmed" lh={1}>
           {t("imgLoadError")}
         </Text>
-      </Box>
+      </Stack>
     </Box>
+  );
+};
+
+const ImageMetaChips: React.FC<{
+  item: ImageItem;
+  showFormat?: boolean;
+}> = ({ item, showFormat = true }) => {
+  const hasSize = item.width > 0 && item.height > 0;
+  const hasBytes = item.sizeKB > 0;
+
+  return (
+    <Group gap={6} wrap="nowrap" align="center">
+      {(hasSize || hasBytes) && (
+        <Box style={chipStyle}>
+          <Text size="10px" c="gray.2" fw={500}>
+            {hasSize && `${item.width}×${item.height}`}
+            {hasBytes && (
+              <span className="imaget-card__size">
+                {hasSize ? " · " : ""}
+                {item.sizeKB} KB
+              </span>
+            )}
+          </Text>
+        </Box>
+      )}
+      {showFormat && (
+        <Box style={chipStyle}>
+          <Text size="10px" fw={700} c={getFormatColor(item.format)}>
+            {item.format}
+          </Text>
+        </Box>
+      )}
+    </Group>
   );
 };
 
@@ -201,18 +276,19 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
   if (layout === "list") {
     return (
       <Card
+        className="imaget-card"
         withBorder
+        radius="md"
         padding="xs"
-        shadow={hovered ? "md" : "sm"}
         style={{
           cursor: "pointer",
           borderColor: item.isSelected
-            ? "var(--mantine-color-brand-filled)"
-            : "var(--mantine-color-dark-4)",
-          transition: "all 0.2s ease",
+            ? "var(--mantine-color-brand-6)"
+            : "var(--mantine-color-dark-5)",
+          transition: "background-color 0.15s ease, border-color 0.15s ease",
           backgroundColor: hovered
-            ? "var(--mantine-color-dark-6)"
-            : "var(--mantine-color-dark-8)",
+            ? "var(--mantine-color-dark-5)"
+            : "var(--mantine-color-dark-6)",
         }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -222,45 +298,16 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
           <ImageThumb
             item={item}
             isSvg={isSvg}
-            width={{ base: 60, xs: 80 }}
-            height={60}
+            width={{ base: 56, xs: 72 }}
+            height={56}
             radius="sm"
             fit={isSvg ? "contain" : "cover"}
           />
-          <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
-            <Text size="xs" truncate fw={500} c="dimmed">
+          <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+            <Text size="xs" truncate fw={500} c="gray.2">
               {item.url}
             </Text>
-            <Group gap={4} wrap="wrap">
-              <Badge
-                size="xs"
-                variant="filled"
-                bg="rgba(0, 0, 0, 0.4)"
-                style={badgeStyle}
-              >
-                {item.width}x{item.height}
-              </Badge>
-              {item.sizeKB > 0 && (
-                <Badge
-                  size="xs"
-                  variant="filled"
-                  bg="rgba(0, 0, 0, 0.4)"
-                  style={badgeStyle}
-                  visibleFrom="xs"
-                >
-                  {item.sizeKB} KB
-                </Badge>
-              )}
-              <Badge
-                size="xs"
-                variant="filled"
-                bg="rgba(0, 0, 0, 0.4)"
-                c={getFormatColor(item.format)}
-                style={badgeStyle}
-              >
-                {item.format}
-              </Badge>
-            </Group>
+            <ImageMetaChips item={item} />
           </Stack>
           <Group gap={4} wrap="nowrap">
             <Group gap={4} wrap="nowrap" visibleFrom="sm">
@@ -270,16 +317,16 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
                 portalNode={portalNode}
               >
                 <ActionIcon
-                  variant="light"
+                  variant="subtle"
                   color="gray"
                   size="sm"
-                  radius="sm"
                   onClick={(e) => {
                     e.stopPropagation();
                     window.open(item.url, "_blank");
                   }}
+                  aria-label={t("labelOpenLink")}
                 >
-                  <IconExternalLink size={16} />
+                  <IconExternalLink size={15} />
                 </ActionIcon>
               </PortalTooltip>
               <PortalTooltip
@@ -288,13 +335,13 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
                 portalNode={portalNode}
               >
                 <ActionIcon
-                  variant="light"
+                  variant="subtle"
                   color={copied ? "teal" : "gray"}
                   size="sm"
-                  radius="sm"
                   onClick={handleCopy}
+                  aria-label={copied ? t("labelCopied") : t("labelCopyLink")}
                 >
-                  {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
+                  {copied ? <IconCheck size={15} /> : <IconCopy size={15} />}
                 </ActionIcon>
               </PortalTooltip>
             </Group>
@@ -305,16 +352,16 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
               portalNode={portalNode}
             >
               <ActionIcon
-                variant="light"
+                variant="subtle"
                 color="gray"
                 size="sm"
-                radius="sm"
                 onClick={(e) => {
                   e.stopPropagation();
                   onPreview?.(item.id);
                 }}
+                aria-label={t("labelPreview")}
               >
-                <IconEye size={16} />
+                <IconEye size={15} />
               </ActionIcon>
             </PortalTooltip>
             <PortalTooltip
@@ -323,24 +370,21 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
               portalNode={portalNode}
             >
               <ActionIcon
-                variant="light"
+                variant="subtle"
                 color="gray"
                 size="sm"
-                radius="sm"
                 onClick={(e) => {
                   e.stopPropagation();
                   onDownload?.(item);
                 }}
+                aria-label={t("labelSaveFile")}
               >
-                <IconDownload size={16} />
+                <IconDownload size={15} />
               </ActionIcon>
             </PortalTooltip>
             <Box
               onClick={(e) => e.stopPropagation()}
-              style={{
-                opacity: hovered || item.isSelected ? 1 : 0.5,
-                transition: "opacity 0.2s ease",
-              }}
+              style={{ display: "flex", paddingInline: 4 }}
             >
               <Checkbox
                 checked={item.isSelected}
@@ -348,49 +392,43 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
                 size="xs"
                 color="brand"
                 aria-label={t("labelSelectImage", [item.filename || item.url])}
-                styles={{
-                  input: {
-                    cursor: "pointer",
-                    backgroundColor: "var(--mantine-color-dark-7)",
-                    borderColor: "var(--mantine-color-dark-4)",
-                  },
-                }}
               />
             </Box>
           </Group>
         </Group>
-
-        {item.isSelected && (
-          <Overlay
-            color="var(--mantine-color-brand-8)"
-            backgroundOpacity={0.05}
-            zIndex={1}
-            style={{ pointerEvents: "none" }}
-          />
-        )}
       </Card>
     );
   }
 
   return (
     <Card
+      className="imaget-card"
       withBorder
+      radius="md"
       padding={0}
-      shadow={hovered ? "lg" : "sm"}
       style={{
         cursor: "pointer",
-        transform: hovered ? "translateY(-4px)" : "none",
+        transform: hovered ? "translateY(-2px)" : "none",
         borderColor: item.isSelected
-          ? "var(--mantine-color-brand-filled)"
-          : "var(--mantine-color-dark-4)",
-        transition: "all 0.2s ease",
+          ? "var(--mantine-color-brand-6)"
+          : "var(--mantine-color-dark-5)",
+        boxShadow: [
+          item.isSelected
+            ? "inset 0 0 0 1px var(--mantine-color-brand-6)"
+            : null,
+          hovered ? "var(--mantine-shadow-md)" : null,
+        ]
+          .filter(Boolean)
+          .join(", ") || undefined,
+        transition: "transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease",
         overflow: "hidden",
-        backgroundColor: "var(--mantine-color-dark-8)",
+        backgroundColor: "var(--mantine-color-dark-6)",
         willChange: "transform",
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onClick={(e) => onSelect(item.id, e.shiftKey)}
+      data-selected={item.isSelected || undefined}
     >
       <Card.Section style={{ position: "relative", overflow: "hidden" }}>
         <ImageThumb
@@ -400,7 +438,6 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
           fit={isSvg ? "contain" : "cover"}
         />
 
-        {/* Top Badges */}
         <Box
           style={{
             position: "absolute",
@@ -409,76 +446,49 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
             right: 8,
             display: "flex",
             justifyContent: "space-between",
-            alignItems: "start",
+            alignItems: "flex-start",
+            gap: 6,
             zIndex: 2,
+            pointerEvents: "none",
           }}
         >
-          <Stack gap={4}>
-            <Badge
-              variant="filled"
-              bg="rgba(0, 0, 0, 0.4)"
-              size="xs"
-              style={badgeStyle}
-            >
-              {item.width}x{item.height}
-            </Badge>
-            {item.sizeKB > 0 && (
-              <Badge
-                variant="filled"
-                bg="rgba(0, 0, 0, 0.4)"
-                size="xs"
-                style={badgeStyle}
-              >
-                {item.sizeKB} KB
-              </Badge>
-            )}
-          </Stack>
-
-          <Badge
-            variant="filled"
-            bg="rgba(0, 0, 0, 0.4)"
-            size="xs"
-            c={getFormatColor(item.format)}
-            fw={700}
-            style={{
-              ...badgeStyle,
-              border: `1px solid var(--mantine-color-${getFormatColor(item.format).split(".")[0]}-9)`,
-            }}
-          >
-            {item.format}
-          </Badge>
+          <Box style={{ minWidth: 0, overflow: "hidden" }}>
+            <ImageMetaChips item={item} showFormat={false} />
+          </Box>
+          <Box style={{ ...chipStyle, flexShrink: 0 }}>
+            <Text size="10px" fw={700} c={getFormatColor(item.format)}>
+              {item.format}
+            </Text>
+          </Box>
         </Box>
 
-        {/* Selection & Actions Glass Pill */}
         <Box
+          className="imaget-card__actions"
           style={{
             position: "absolute",
-            bottom: 10,
-            right: 10,
-            left: 10,
+            bottom: 8,
+            right: 8,
+            left: 8,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
             zIndex: 3,
-            opacity: hovered || item.isSelected ? 1 : 0,
-            transform: hovered ? "translateY(0)" : "translateY(4px)",
-            transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
           }}
         >
           <Group
-            gap="xs"
-            p={4}
-            bg="dark.7"
+            gap={2}
+            p={3}
             style={{
               borderRadius: 100,
-              border: "1px solid var(--mantine-color-dark-4)",
-              boxShadow: "var(--mantine-shadow-lg)",
+              backgroundColor: "rgba(12, 13, 14, 0.72)",
+              backdropFilter: "blur(8px)",
+              border: "1px solid rgba(255, 255, 255, 0.10)",
             }}
           >
             <GlassActionIcon
               label={t("labelOpenLink")}
               portalNode={portalNode}
-              icon={<IconExternalLink size={18} />}
+              icon={<IconExternalLink size={16} />}
               onClick={(e) => {
                 e.stopPropagation();
                 window.open(item.url, "_blank");
@@ -487,14 +497,14 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
             <GlassActionIcon
               label={copied ? t("labelCopied") : t("labelCopyLink")}
               portalNode={portalNode}
-              icon={copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
+              icon={copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
               color={copied ? "teal.4" : "gray.0"}
               onClick={handleCopy}
             />
             <GlassActionIcon
               label={t("labelPreview")}
               portalNode={portalNode}
-              icon={<IconEye size={18} />}
+              icon={<IconEye size={16} />}
               onClick={(e) => {
                 e.stopPropagation();
                 onPreview?.(item.id);
@@ -503,7 +513,7 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
             <GlassActionIcon
               label={t("labelSaveFile")}
               portalNode={portalNode}
-              icon={<IconDownload size={18} />}
+              icon={<IconDownload size={16} />}
               onClick={(e) => {
                 e.stopPropagation();
                 onDownload?.(item);
@@ -514,9 +524,9 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
           <Box
             onClick={(e) => e.stopPropagation()}
             style={{
-              opacity: hovered || item.isSelected ? 1 : 0.6,
-              transition: "opacity 0.2s ease",
-              filter: "drop-shadow(0 0 2px rgba(0,0,0,0.5))",
+              display: "flex",
+              opacity: item.isSelected ? 1 : 0.75,
+              transition: "opacity 0.15s ease",
             }}
           >
             <Checkbox
@@ -528,12 +538,9 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
               styles={{
                 input: {
                   cursor: "pointer",
-                  backgroundColor: "rgba(30, 30, 30, 0.4)",
-                  backdropFilter: "blur(4px)",
-                  borderColor: "rgba(255, 255, 255, 0.2)",
-                  boxShadow: item.isSelected
-                    ? "0 0 0 2px var(--mantine-color-brand-filled)"
-                    : "var(--mantine-shadow-sm)",
+                  backgroundColor: "rgba(12, 13, 14, 0.6)",
+                  backdropFilter: "blur(6px)",
+                  borderColor: "rgba(255, 255, 255, 0.28)",
                 },
               }}
             />
@@ -543,8 +550,8 @@ const ImageCardBase: React.FC<ImageCardProps> = ({
 
       {item.isSelected && (
         <Overlay
-          color="var(--mantine-color-brand-8)"
-          backgroundOpacity={0.1}
+          color="var(--mantine-color-brand-9)"
+          backgroundOpacity={0.12}
           zIndex={1}
           style={{ pointerEvents: "none" }}
         />

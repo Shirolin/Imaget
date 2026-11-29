@@ -232,6 +232,7 @@ export default {
   labelZoomOut: {
     message: "축소",
   },
+  filterMore: { message: "필터" },
   layoutAny: {
     message: "전체",
   },

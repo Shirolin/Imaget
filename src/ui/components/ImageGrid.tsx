@@ -7,8 +7,9 @@ import {
   Center,
   Loader,
   Text,
+  Button,
 } from "@mantine/core";
-import { IconPhotoOff } from "@tabler/icons-react";
+import { IconPhotoOff, IconRefresh } from "@tabler/icons-react";
 import { useI18n } from "../hooks/useI18n";
 import type { ImageItem } from "../../types";
 import { ImageCard, ImageThumbStyles } from "./ImageCard";
@@ -20,6 +21,7 @@ interface ImageGridProps {
   onSelect: (id: string, isShift?: boolean) => void;
   onPreview?: (id: string) => void;
   onDownload?: (item: ImageItem) => void;
+  onRefresh?: () => void;
   portalNode: HTMLDivElement | null;
 }
 
@@ -30,6 +32,7 @@ const ImageGridBase: React.FC<ImageGridProps> = ({
   onSelect,
   onPreview,
   onDownload,
+  onRefresh,
   portalNode,
 }) => {
   const { t } = useI18n();
@@ -89,10 +92,10 @@ const ImageGridBase: React.FC<ImageGridProps> = ({
   if (loading && items.length === 0) {
     return (
       <Center style={{ flex: 1 }} p="xl">
-        <Stack align="center" gap="lg">
-          <Loader size={40} variant="bars" color="blue" />
-          <Stack gap="xs" align="center">
-            <Text fw={700} size="md" c="bright">
+        <Stack align="center" gap="md">
+          <Loader size={30} color="brand" />
+          <Stack gap={4} align="center">
+            <Text fw={600} size="sm" c="gray.1">
               {t("loading")}
             </Text>
             <Text size="xs" c="dimmed">
@@ -107,28 +110,40 @@ const ImageGridBase: React.FC<ImageGridProps> = ({
   if (items.length === 0) {
     return (
       <Center style={{ flex: 1 }} p="xl">
-        <Stack align="center" gap="md" style={{ opacity: 0.6 }}>
+        <Stack align="center" gap="md">
           <Box
-            p="xl"
+            w={56}
+            h={56}
             bg="dark.6"
-            c="dark.3"
             style={{
-              borderRadius: 999,
+              borderRadius: 16,
+              border: "1px solid var(--mantine-color-dark-5)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              color: "var(--mantine-color-dark-2)",
             }}
           >
-            <IconPhotoOff size={48} stroke={1.5} color="currentColor" />
+            <IconPhotoOff size={26} stroke={1.5} color="currentColor" />
           </Box>
-          <Stack gap="xs" align="center">
-            <Text fw={700} size="lg" c="bright">
+          <Stack gap={4} align="center">
+            <Text fw={600} size="sm" c="gray.1">
               {t("noImages")}
             </Text>
-            <Text size="sm" c="dimmed" ta="center" maw={300}>
+            <Text size="xs" c="dimmed" ta="center" maw={280}>
               {t("noImagesHint")}
             </Text>
           </Stack>
+          {onRefresh && (
+            <Button
+              variant="default"
+              size="xs"
+              leftSection={<IconRefresh size={14} />}
+              onClick={onRefresh}
+            >
+              {t("labelRefresh")}
+            </Button>
+          )}
         </Stack>
       </Center>
     );
@@ -137,7 +152,7 @@ const ImageGridBase: React.FC<ImageGridProps> = ({
   const renderContent = () => {
     if (layout === "list") {
       return (
-        <Stack gap="sm" pt="xs" pb="xs">
+        <Stack gap="sm">
           {visibleItems.map((item) => (
             <ImageCard
               key={item.id}
@@ -159,7 +174,7 @@ const ImageGridBase: React.FC<ImageGridProps> = ({
         : { base: 2, xs: 2, sm: 3, md: 4, lg: 5 };
 
     return (
-      <SimpleGrid cols={cols} spacing="md" pt="xs" pb="xs">
+      <SimpleGrid cols={cols} spacing="md">
         {visibleItems.map((item) => (
           <ImageCard
             key={item.id}
@@ -179,7 +194,7 @@ const ImageGridBase: React.FC<ImageGridProps> = ({
     <ScrollArea
       style={{ flex: 1 }}
       p="md"
-      pt="lg"
+      pt="md"
       pb="xl"
       scrollbarSize={6}
       offsetScrollbars
