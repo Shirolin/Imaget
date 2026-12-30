@@ -11,12 +11,25 @@ interface ProcessResult {
   filename: string;
 }
 
+interface PngCacheEntry {
+  blob: Blob;
+  byteLength: number;
+  expiresAt: number;
+}
+
+const PNG_CACHE_TTL_MS = 60_000;
+const PNG_CACHE_MAX_ENTRY_BYTES = 12 * 1024 * 1024;
+const PNG_CACHE_MAX_TOTAL_BYTES = 36 * 1024 * 1024;
+
 /**
  * ImageProcessor: 100% 对齐旧项目核心逻辑
  * 处理并发、重试、文件名生成及下载分发
  */
 export class ImageProcessor {
   private adapter: IPlatformAdapter;
+  private pngCache = new Map<string, PngCacheEntry>();
+  private pngCacheTotalBytes = 0;
+  private pngInFlight = new Map<string, Promise<Blob>>();
 
   constructor(adapter: IPlatformAdapter) {
     this.adapter = adapter;
@@ -75,10 +88,72 @@ export class ImageProcessor {
   /**
    * 取回单张图片并统一转成 PNG（供剪贴板等不落盘场景使用）。
    * 复用后台代理抓取与站点回退候选，避免直接 fetch 触发跨域限制。
+   * 内置 PNG Blob LRU 缓存（TTL 60s）与 in-flight 去重：重复复制同一张图直接命中。
    */
   async fetchImageAsPng(url: string, pageUrl?: string): Promise<Blob> {
-    const blob = await this.fetchBlobWithFallback(url, pageUrl);
-    return convertBlobToPng(blob);
+    const cached = this.getCachedPng(url);
+    if (cached) return cached;
+
+    const pending = this.pngInFlight.get(url);
+    if (pending) return pending;
+
+    const task = (async () => {
+      const blob = await this.fetchBlobWithFallback(url, pageUrl);
+      const png = await convertBlobToPng(blob);
+      this.setCachedPng(url, png);
+      return png;
+    })();
+    this.pngInFlight.set(url, task);
+    try {
+      return await task;
+    } finally {
+      this.pngInFlight.delete(url);
+    }
+  }
+
+  /**
+   * 预热取图+转 PNG：悬浮按钮 hover 时调用，提前完成网络抓取与格式转换。
+   * 已命中缓存或已有 in-flight 时直接返回；失败静默忽略。
+   */
+  prefetchImageAsPng(url: string, pageUrl?: string): void {
+    if (this.pngInFlight.has(url)) return;
+    if (this.getCachedPng(url)) return;
+    void this.fetchImageAsPng(url, pageUrl).catch(() => {});
+  }
+
+  private getCachedPng(url: string): Blob | null {
+    const entry = this.pngCache.get(url);
+    if (!entry) return null;
+    if (entry.expiresAt <= Date.now()) {
+      this.pngCache.delete(url);
+      this.pngCacheTotalBytes -= entry.byteLength;
+      return null;
+    }
+    // 刷新 LRU 顺序
+    this.pngCache.delete(url);
+    this.pngCache.set(url, entry);
+    return entry.blob;
+  }
+
+  private setCachedPng(url: string, blob: Blob): void {
+    const byteLength = blob.size;
+    if (byteLength > PNG_CACHE_MAX_ENTRY_BYTES) return;
+    const existing = this.pngCache.get(url);
+    if (existing) {
+      this.pngCache.delete(url);
+      this.pngCacheTotalBytes -= existing.byteLength;
+    }
+    this.pngCache.set(url, {
+      blob,
+      byteLength,
+      expiresAt: Date.now() + PNG_CACHE_TTL_MS,
+    });
+    this.pngCacheTotalBytes += byteLength;
+    for (const [key, entry] of this.pngCache) {
+      if (this.pngCacheTotalBytes <= PNG_CACHE_MAX_TOTAL_BYTES) break;
+      this.pngCache.delete(key);
+      this.pngCacheTotalBytes -= entry.byteLength;
+    }
   }
 
   /**

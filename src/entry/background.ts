@@ -99,47 +99,69 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 
   if (message.type === "FETCH_BLOB") {
-    const { url, referer } = message.payload;
+    const { url, referer } = message.payload as {
+      url: string;
+      referer?: string;
+    };
 
-    // 规范澄清：Chrome 扩展 Service Worker 无法在普通 fetch 中真正自定义 Referer (属于 Forbidden Headers)。
-    // 此处能成功绕过防盗链主要是因为 SW 处于插件特权域，其发起的 fetch 请求不会被浏览器强制标记
-    // 跨域沙盒特征（如 Sec-Fetch-Site: cross-site），使得 CDN 防火墙放行。
-    fetch(url, {
-      headers: referer ? { Referer: referer } : undefined,
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+    const sendFetchResponse = (payload: {
+      success: boolean;
+      arrayBuffer?: string;
+      mimeType?: string;
+      error?: string;
+    }) => {
+      try {
+        sendResponse(payload);
+      } catch (e) {
+        console.error("sendResponse failed (payload too large?):", e);
+      }
+    };
 
-        // 增加安全防御：限制超大图或大媒体文件（50MB 阈值），防止 Base64 通信信道堆栈溢出或 SW 内存崩溃
-        const contentLength = res.headers.get("content-length");
-        if (contentLength && parseInt(contentLength, 10) > 50 * 1024 * 1024) {
-          throw new Error(
-            "Target resource size exceeds proxy safe limits (50MB)",
-          );
-        }
+    const cached = getCachedFetchBlob(url);
+    if (cached) {
+      sendFetchResponse({
+        success: true,
+        arrayBuffer: cached.base64,
+        mimeType: cached.mimeType,
+      });
+      return false;
+    }
 
-        const mimeType = res.headers.get("content-type") || "";
-        const blob = await res.blob();
+    let pending = fetchBlobInFlight.get(url);
+    if (!pending) {
+      // 规范澄清：Chrome 扩展 Service Worker 无法在普通 fetch 中真正自定义 Referer (属于 Forbidden Headers)。
+      // 此处能成功绕过防盗链主要是因为 SW 处于插件特权域，其发起的 fetch 请求不会被浏览器强制标记
+      // 跨域沙盒特征（如 Sec-Fetch-Site: cross-site），使得 CDN 防火墙放行。
+      pending = fetchBlobFromNetwork(url, referer)
+        .then((payload) => {
+          setCachedFetchBlob(url, payload);
+          return payload;
+        })
+        .finally(() => {
+          fetchBlobInFlight.delete(url);
+        });
+      fetchBlobInFlight.set(url, pending);
+    }
 
-        if (blob.size > 50 * 1024 * 1024) {
-          throw new Error("Blob payload size exceeds proxy safe limits (50MB)");
-        }
-
-        const base64 = blobToBase64(await blob.arrayBuffer());
-
+    pending.then(
+      (payload) => {
+        sendFetchResponse({
+          success: true,
+          arrayBuffer: payload.base64,
+          mimeType: payload.mimeType,
+        });
+      },
+      (err) => {
         try {
-          sendResponse({ success: true, arrayBuffer: base64, mimeType });
-        } catch (e) {
-          console.error("sendResponse failed (payload too large?):", e);
-        }
-      })
-      .catch((err) => {
-        try {
-          sendResponse({ success: false, error: err.message || String(err) });
+          sendResponse({
+            success: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
         } catch (e) {
           console.warn("[Background] sendResponse failed (FETCH_BLOB):", e);
         }
-      });
+      },
+    );
     return true; // 保持异步
   }
 
@@ -279,11 +301,116 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 /**
- * ArrayBuffer → Base64：分块 String.fromCharCode 避免栈溢出，
- * chunks.join 避免大字符串反复拼接拷贝（SW 无 DOM，不能用 FileReader）
+ * FETCH_BLOB 代理安全上限：45MB（base64 膨胀 1.33x 后仍低于 sendMessage 的 64MiB 硬上限）
+ */
+const FETCH_BLOB_MAX_BYTES = 45 * 1024 * 1024;
+const FETCH_TIMEOUT_MS = 15_000;
+
+/**
+ * FETCH_BLOB 内存 LRU 缓存：单条 <= 10MB，总缓存 <= 32MB，TTL 60s
+ */
+const FETCH_CACHE_MAX_ENTRY_BYTES = 10 * 1024 * 1024;
+const FETCH_CACHE_MAX_TOTAL_BYTES = 32 * 1024 * 1024;
+const FETCH_CACHE_TTL_MS = 60_000;
+
+interface FetchBlobPayload {
+  base64: string;
+  mimeType: string;
+  byteLength: number;
+}
+
+interface FetchBlobCacheEntry extends FetchBlobPayload {
+  expiresAt: number;
+}
+
+const fetchBlobCache = new Map<string, FetchBlobCacheEntry>();
+let fetchBlobCacheTotalBytes = 0;
+const fetchBlobInFlight = new Map<string, Promise<FetchBlobPayload>>();
+
+function getCachedFetchBlob(url: string): FetchBlobPayload | null {
+  const entry = fetchBlobCache.get(url);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    fetchBlobCache.delete(url);
+    fetchBlobCacheTotalBytes -= entry.byteLength;
+    return null;
+  }
+  // 刷新 LRU 顺序（Map 以插入顺序迭代，末尾为最近使用）
+  fetchBlobCache.delete(url);
+  fetchBlobCache.set(url, entry);
+  return {
+    base64: entry.base64,
+    mimeType: entry.mimeType,
+    byteLength: entry.byteLength,
+  };
+}
+
+function setCachedFetchBlob(url: string, payload: FetchBlobPayload): void {
+  if (payload.byteLength > FETCH_CACHE_MAX_ENTRY_BYTES) return;
+  const existing = fetchBlobCache.get(url);
+  if (existing) {
+    fetchBlobCache.delete(url);
+    fetchBlobCacheTotalBytes -= existing.byteLength;
+  }
+  fetchBlobCache.set(url, {
+    ...payload,
+    expiresAt: Date.now() + FETCH_CACHE_TTL_MS,
+  });
+  fetchBlobCacheTotalBytes += payload.byteLength;
+  for (const [key, entry] of fetchBlobCache) {
+    if (fetchBlobCacheTotalBytes <= FETCH_CACHE_MAX_TOTAL_BYTES) break;
+    fetchBlobCache.delete(key);
+    fetchBlobCacheTotalBytes -= entry.byteLength;
+  }
+}
+
+async function fetchBlobFromNetwork(
+  url: string,
+  referer?: string,
+): Promise<FetchBlobPayload> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      headers: referer ? { Referer: referer } : undefined,
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+
+    const contentLength = res.headers.get("content-length");
+    if (contentLength && parseInt(contentLength, 10) > FETCH_BLOB_MAX_BYTES) {
+      throw new Error("Target resource size exceeds proxy safe limits (45MB)");
+    }
+
+    const mimeType = res.headers.get("content-type") || "";
+    const buffer = await res.arrayBuffer();
+    if (buffer.byteLength > FETCH_BLOB_MAX_BYTES) {
+      throw new Error("Blob payload size exceeds proxy safe limits (45MB)");
+    }
+
+    const base64 = blobToBase64(buffer);
+    return { base64, mimeType, byteLength: buffer.byteLength };
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new Error("Fetch timed out after 15s");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * ArrayBuffer → Base64：优先使用原生 Uint8Array.prototype.toBase64（Chrome 140+，C++ 实现），
+ * 不可用时回退分块 String.fromCharCode 避免栈溢出，chunks.join 避免大字符串反复拼接拷贝
  */
 function blobToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
+  const nativeToBase64 = (bytes as Uint8Array & { toBase64?: () => string })
+    .toBase64;
+  if (typeof nativeToBase64 === "function") {
+    return nativeToBase64.call(bytes);
+  }
   const chunkSize = 32768;
   const chunks: string[] = [];
   for (let i = 0; i < bytes.length; i += chunkSize) {

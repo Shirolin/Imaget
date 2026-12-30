@@ -275,6 +275,7 @@ export class FloatingController {
                     clearTimeout(inst.hideTimer);
                     inst.hideTimer = undefined;
                   }
+                  this.prefetchForCopy(inst.url);
                   this.renderReact();
                 }}
                 onMouseLeave={() => {
@@ -317,6 +318,19 @@ export class FloatingController {
     return available >= RAIL_MIN_SPACE ? "rail" : "row";
   }
 
+  /**
+   * 悬浮按钮可见后，利用用户移向按钮并点击的时间窗口提前抓取并转码高清原图，
+   * 使点击 Copy 时的等待接近 0ms。后端自带缓存与去重，重复调用零开销。
+   */
+  private prefetchForCopy(url: string) {
+    if (!url || url.startsWith("data:")) return;
+    try {
+      this.processor.prefetchImageAsPng(url, window.location.href);
+    } catch (err) {
+      console.warn("[FloatingController] Prefetch failed:", err);
+    }
+  }
+
   private showInstance(target: HTMLElement, url: string) {
     this.setupHost();
 
@@ -344,6 +358,7 @@ export class FloatingController {
 
     // 按钮即将可见：预热后台 SW，使点击后的首条消息免于冷启动等待
     this.processor.warmup();
+    this.prefetchForCopy(inst.url);
     this.renderReact();
     this.startPositionTracking();
   }

@@ -1,11 +1,54 @@
 import type { IPlatformAdapter } from "./interface";
 import { type Settings, defaultSettings } from "../../types";
 
+const SAME_ORIGIN_FETCH_TIMEOUT_MS = 15_000;
+
+type StaticMembersOfUint8Array = typeof Uint8Array & {
+  fromBase64?: (base64: string) => Uint8Array;
+};
+
 export class ExtensionAdapter implements IPlatformAdapter {
   env = "extension" as const;
 
   private isValidContext(): boolean {
     return !!(typeof chrome !== "undefined" && chrome.runtime?.id);
+  }
+
+  /**
+   * 同源图片在内容脚本直接 fetch 即可（远快于 SW 代理 + base64 往返）。
+   * 非同源或失败返回 null，由调用方静默回退到后台代理，避免在宿主页面产生 CORS 报错。
+   */
+  private async tryFetchSameOrigin(url: string): Promise<Blob | null> {
+    if (typeof window === "undefined") return null;
+    let origin: string;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return null;
+      }
+      origin = parsed.origin;
+    } catch {
+      return null;
+    }
+    if (origin !== window.location.origin) return null;
+
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () => controller.abort(),
+      SAME_ORIGIN_FETCH_TIMEOUT_MS,
+    );
+    try {
+      const res = await fetch(url, {
+        credentials: "include",
+        signal: controller.signal,
+      });
+      if (!res.ok) return null;
+      return await res.blob();
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async fetchBlob(url: string, referer?: string): Promise<Blob> {
@@ -18,7 +61,11 @@ export class ExtensionAdapter implements IPlatformAdapter {
       return await resp.blob();
     }
 
-    // 远程资源通过后台代理（使用 ArrayBuffer 传输，避免 DataURL base64 编解码）
+    // 同源快速路径：直接在内容脚本取回，失败静默回退后台代理
+    const sameOriginBlob = await this.tryFetchSameOrigin(url);
+    if (sameOriginBlob) return sameOriginBlob;
+
+    // 远程资源通过后台代理（使用 base64 字符串传输：MV3 sendMessage 只做 JSON 序列化）
     return new Promise((resolve, reject) => {
       try {
         chrome.runtime.sendMessage(
@@ -30,8 +77,29 @@ export class ExtensionAdapter implements IPlatformAdapter {
             if (chrome.runtime.lastError)
               return reject(chrome.runtime.lastError);
             if (response?.success && response.arrayBuffer) {
-              // 使用原生的 fetch(dataUrl) 代替手动 atob 和 Uint8Array 遍历，性能大幅提升
               const mimeType = response.mimeType || "application/octet-stream";
+              // 优先原生 Uint8Array.fromBase64（Chrome 140+，C++ 实现），省去 data: URL + fetch 往返
+              const fromBase64 = (Uint8Array as StaticMembersOfUint8Array)
+                .fromBase64;
+              if (typeof fromBase64 === "function") {
+                try {
+                  const bytes = fromBase64.call(
+                    Uint8Array,
+                    response.arrayBuffer,
+                  );
+                  const buffer = bytes.buffer as ArrayBuffer;
+                  const blob =
+                    bytes.byteOffset === 0 &&
+                    bytes.byteLength === buffer.byteLength
+                      ? new Blob([buffer], { type: mimeType })
+                      : new Blob([new Uint8Array(bytes)], { type: mimeType });
+                  resolve(blob);
+                  return;
+                } catch {
+                  // 回退 dataUrl 解码
+                }
+              }
+              // 回退：使用原生的 fetch(dataUrl) 代替手动 atob 和 Uint8Array 遍历
               const dataUrl = `data:${mimeType};base64,${response.arrayBuffer}`;
               try {
                 const res = await fetch(dataUrl);
