@@ -124,7 +124,7 @@ const T = {
     'zip.more': '24 more files',
 
     'close.h2': 'Save the whole page in one folder',
-    'close.lead': 'Version 1.3.0 for Chrome, Edge and Brave. Free under GPL-3.0.',
+    'close.lead': 'Version 1.4.0 for Chrome, Edge and Brave. Free under GPL-3.0.',
     'footer.lede': 'Image sniffing and batch download for the browser.',
     'footer.product': 'Product',
     'footer.project': 'Project',
@@ -255,7 +255,7 @@ const T = {
     'zip.more': '另有 24 个文件',
 
     'close.h2': '把整个页面存进一个文件夹',
-    'close.lead': '1.3.0 版，支持 Chrome、Edge 和 Brave。GPL-3.0，免费使用。',
+    'close.lead': '1.4.0 版，支持 Chrome、Edge 和 Brave。GPL-3.0，免费使用。',
     'footer.lede': '面向浏览器的图片嗅探与批量下载。',
     'footer.product': '产品',
     'footer.project': '项目',
@@ -386,7 +386,7 @@ const T = {
     'zip.more': '另有 24 個檔案',
 
     'close.h2': '把整個網頁存進一個資料夾',
-    'close.lead': '1.3.0 版，支援 Chrome、Edge 與 Brave。GPL-3.0，免費使用。',
+    'close.lead': '1.4.0 版，支援 Chrome、Edge 與 Brave。GPL-3.0，免費使用。',
     'footer.lede': '為瀏覽器而做的圖片偵測與批次下載。',
     'footer.product': '產品',
     'footer.project': '專案',
@@ -517,7 +517,7 @@ const T = {
     'zip.more': '他 24 ファイル',
 
     'close.h2': 'ページ全体を<br>1 つのフォルダーに',
-    'close.lead': 'Chrome、Edge、Brave 対応のバージョン 1.3.0。GPL-3.0 で無料。',
+    'close.lead': 'Chrome、Edge、Brave 対応のバージョン 1.4.0。GPL-3.0 で無料。',
     'footer.lede': '画像の検出と一括ダウンロード。',
     'footer.product': '製品',
     'footer.project': 'プロジェクト',
@@ -648,7 +648,7 @@ const T = {
     'zip.more': '파일 24개 더',
 
     'close.h2': '페이지 전체를 한 폴더에',
-    'close.lead': 'Chrome, Edge, Brave용 버전 1.3.0. GPL-3.0 무료.',
+    'close.lead': 'Chrome, Edge, Brave용 버전 1.4.0. GPL-3.0 무료.',
     'footer.lede': '브라우저를 위한 이미지 감지와 일괄 다운로드.',
     'footer.product': '제품',
     'footer.project': '프로젝트',
